@@ -1,0 +1,16 @@
+# Hack-mas Sprite deploy shape. App name must match connector authorization prefix.
+app = "hackmas-receipt"
+primary_region = "iad"
+[build]
+[http_service]
+  internal_port = 8080
+  force_https = true
+  auto_stop_machines = "stop"
+  auto_start_machines = true
+  min_machines_running = 0
+[env]
+  PORT = "8080"
+  LEDGER_PATH = "/data/ledger.json"
+[[mounts]]
+  source = "ledger_data"
+  destination = "/data"

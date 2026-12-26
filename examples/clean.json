@@ -1,0 +1,3 @@
+{"receipt": {"merchant": "Corner Store", "date": "2026-12-20", "currency": "USD",
+ "items": [{"name": "Coffee", "qty": 2, "price": "4.50"}, {"name": "Bagel", "qty": 1, "price": "3.25"}],
+ "tax": "0.98", "total": "13.23", "reference": "DEMO-1"}}
