@@ -100,6 +100,7 @@ def connector_check():
 
 UI="""<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1">
 <title>Receipt Sprite — a receipt-checking agent with a memory</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 240 240'%3E%3Crect width='240' height='240' rx='48' fill='%230d1117'/%3E%3Cpath d='M70 36h100v168l-12-10-13 10-13-10-12 10-13-10-12 10-13-10-12 10z' fill='%23161b22' stroke='%232f81f7' stroke-width='6'/%3E%3Ccircle cx='158' cy='158' r='34' fill='%230d1117' stroke='%233fb950' stroke-width='7'/%3E%3Cpath d='M142 158l11 11 22-24' fill='none' stroke='%233fb950' stroke-width='9' stroke-linecap='round'/%3E%3C/svg%3E">
 <style>
 :root{color-scheme:dark}*{box-sizing:border-box}
 body{font-family:system-ui,-apple-system,sans-serif;background:#0d1117;color:#e8eef4;max-width:820px;margin:0 auto;padding:36px 20px 60px;line-height:1.55}

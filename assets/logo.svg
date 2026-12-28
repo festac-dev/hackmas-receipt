@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="240" height="240" viewBox="0 0 240 240" role="img" aria-label="Receipt Sprite logo">
+<rect width="240" height="240" rx="48" fill="#0d1117"/>
+<path d="M70 36h100v168l-12-10-13 10-13-10-12 10-13-10-12 10-13-10-12 10z" fill="#161b22" stroke="#2f81f7" stroke-width="6" stroke-linejoin="round"/>
+<path d="M92 78h56M92 104h56M92 130h34" stroke="#9fb3c8" stroke-width="8" stroke-linecap="round"/>
+<circle cx="158" cy="158" r="34" fill="#0d1117" stroke="#3fb950" stroke-width="7"/>
+<path d="M142 158l11 11 22-24" fill="none" stroke="#3fb950" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

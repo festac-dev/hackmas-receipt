@@ -4,7 +4,7 @@ Generated from a real local run. This repo has no GitHub Actions
 workflow (the integration cannot push workflow files); this file
 is the honest substitute, regenerated on each release build.
 
-- Date (UTC): 2026-12-28T01:56:06Z
+- Date (UTC): 2026-12-28T01:58:30Z
 - Python: Python 3.12.3
 - Command: `python3 -m unittest discover -s tests -t . -v`
 
@@ -55,34 +55,34 @@ test_vector_2_one_byte_message (tests.test_ed25519.Rfc8032Vectors.test_vector_2_
 test_convert_injected (tests.test_fx_history.Fx.test_convert_injected) ... ok
 test_ngn_unavailable_not_invented (tests.test_fx_history.Fx.test_ngn_unavailable_not_invented) ... ok
 test_history_persists_summaries (tests.test_fx_history.History.test_history_persists_summaries) ... ok
-test_history_and_connector_require_token_when_set (tests.test_regression_audit.SensitiveGetGuards.test_history_and_connector_require_token_when_set) ... /home/hatch/workspace/goals/10k-from-faceless-web3-work-by-february-7/hidden_files/fly-hackmas/tests/test_regression_audit.py:41: ResourceWarning: unclosed <socket.socket fd=3, family=2, type=1, proto=0, laddr=('127.0.0.1', 38797)>
+test_history_and_connector_require_token_when_set (tests.test_regression_audit.SensitiveGetGuards.test_history_and_connector_require_token_when_set) ... /home/hatch/workspace/goals/10k-from-faceless-web3-work-by-february-7/hidden_files/fly-hackmas/tests/test_regression_audit.py:41: ResourceWarning: unclosed <socket.socket fd=3, family=2, type=1, proto=0, laddr=('127.0.0.1', 36855)>
   self.assertEqual(self._get("/history"),401)
 ResourceWarning: Enable tracemalloc to get the object allocation traceback
-/home/hatch/workspace/goals/10k-from-faceless-web3-work-by-february-7/hidden_files/fly-hackmas/tests/test_regression_audit.py:42: ResourceWarning: unclosed <socket.socket fd=3, family=2, type=1, proto=0, laddr=('127.0.0.1', 42885)>
+/home/hatch/workspace/goals/10k-from-faceless-web3-work-by-february-7/hidden_files/fly-hackmas/tests/test_regression_audit.py:42: ResourceWarning: unclosed <socket.socket fd=3, family=2, type=1, proto=0, laddr=('127.0.0.1', 41833)>
   self.assertEqual(self._get("/connector-check"),401)
 ResourceWarning: Enable tracemalloc to get the object allocation traceback
-/home/hatch/workspace/goals/10k-from-faceless-web3-work-by-february-7/hidden_files/fly-hackmas/tests/test_regression_audit.py:43: ResourceWarning: unclosed <socket.socket fd=3, family=2, type=1, proto=0, laddr=('127.0.0.1', 45259)>
+/home/hatch/workspace/goals/10k-from-faceless-web3-work-by-february-7/hidden_files/fly-hackmas/tests/test_regression_audit.py:43: ResourceWarning: unclosed <socket.socket fd=3, family=2, type=1, proto=0, laddr=('127.0.0.1', 37599)>
   self.assertEqual(self._get("/history",{"Authorization":"Bearer "+os.environ["SPRITE_TOKEN"]}),200)
 ResourceWarning: Enable tracemalloc to get the object allocation traceback
-/home/hatch/workspace/goals/10k-from-faceless-web3-work-by-february-7/hidden_files/fly-hackmas/tests/test_regression_audit.py:44: ResourceWarning: unclosed <socket.socket fd=3, family=2, type=1, proto=0, laddr=('127.0.0.1', 33361)>
+/home/hatch/workspace/goals/10k-from-faceless-web3-work-by-february-7/hidden_files/fly-hackmas/tests/test_regression_audit.py:44: ResourceWarning: unclosed <socket.socket fd=3, family=2, type=1, proto=0, laddr=('127.0.0.1', 37231)>
   self.assertEqual(self._get("/health"),200)
 ResourceWarning: Enable tracemalloc to get the object allocation traceback
 ok
-test_array_body_400 (tests.test_regression_audit.ServerGuards.test_array_body_400) ... /home/hatch/workspace/goals/10k-from-faceless-web3-work-by-february-7/hidden_files/fly-hackmas/tests/test_regression_audit.py:17: ResourceWarning: unclosed <socket.socket fd=3, family=2, type=1, proto=0, laddr=('127.0.0.1', 44935)>
+test_array_body_400 (tests.test_regression_audit.ServerGuards.test_array_body_400) ... /home/hatch/workspace/goals/10k-from-faceless-web3-work-by-february-7/hidden_files/fly-hackmas/tests/test_regression_audit.py:17: ResourceWarning: unclosed <socket.socket fd=3, family=2, type=1, proto=0, laddr=('127.0.0.1', 35487)>
   code,body=self._post("/check",b"[]"); self.assertEqual(code,400); self.assertIn("JSON object required",body)
 ResourceWarning: Enable tracemalloc to get the object allocation traceback
 ok
-test_wrong_token_401 (tests.test_regression_audit.ServerGuards.test_wrong_token_401) ... /home/hatch/workspace/goals/10k-from-faceless-web3-work-by-february-7/hidden_files/fly-hackmas/tests/test_regression_audit.py:21: ResourceWarning: unclosed <socket.socket fd=3, family=2, type=1, proto=0, laddr=('127.0.0.1', 43295)>
+test_wrong_token_401 (tests.test_regression_audit.ServerGuards.test_wrong_token_401) ... /home/hatch/workspace/goals/10k-from-faceless-web3-work-by-february-7/hidden_files/fly-hackmas/tests/test_regression_audit.py:21: ResourceWarning: unclosed <socket.socket fd=3, family=2, type=1, proto=0, laddr=('127.0.0.1', 38231)>
   code,_=self._post("/check",b"{}",{"Authorization":"Bearer wrong"}); self.assertEqual(code,401)
 ResourceWarning: Enable tracemalloc to get the object allocation traceback
-/home/hatch/workspace/goals/10k-from-faceless-web3-work-by-february-7/hidden_files/fly-hackmas/tests/test_regression_audit.py:22: ResourceWarning: unclosed <socket.socket fd=3, family=2, type=1, proto=0, laddr=('127.0.0.1', 40141)>
+/home/hatch/workspace/goals/10k-from-faceless-web3-work-by-february-7/hidden_files/fly-hackmas/tests/test_regression_audit.py:22: ResourceWarning: unclosed <socket.socket fd=3, family=2, type=1, proto=0, laddr=('127.0.0.1', 46291)>
   code,_=self._post("/check",b"{}",{"Authorization":"Bearer audit-test-token"}); self.assertEqual(code,200)
 ResourceWarning: Enable tracemalloc to get the object allocation traceback
 ok
-test_demo_does_not_mutate (tests.test_regression_audit.WorkstreamDGuards.test_demo_does_not_mutate) ... /home/hatch/workspace/goals/10k-from-faceless-web3-work-by-february-7/hidden_files/fly-hackmas/tests/test_regression_audit.py:61: ResourceWarning: unclosed <socket.socket fd=3, family=2, type=1, proto=0, laddr=('127.0.0.1', 34541)>
+test_demo_does_not_mutate (tests.test_regression_audit.WorkstreamDGuards.test_demo_does_not_mutate) ... /home/hatch/workspace/goals/10k-from-faceless-web3-work-by-february-7/hidden_files/fly-hackmas/tests/test_regression_audit.py:61: ResourceWarning: unclosed <socket.socket fd=3, family=2, type=1, proto=0, laddr=('127.0.0.1', 37725)>
   code,body=self._get("/demo"); self.assertEqual(code,200)
 ResourceWarning: Enable tracemalloc to get the object allocation traceback
-/home/hatch/workspace/goals/10k-from-faceless-web3-work-by-february-7/hidden_files/fly-hackmas/tests/test_regression_audit.py:63: ResourceWarning: unclosed <socket.socket fd=3, family=2, type=1, proto=0, laddr=('127.0.0.1', 40167)>
+/home/hatch/workspace/goals/10k-from-faceless-web3-work-by-february-7/hidden_files/fly-hackmas/tests/test_regression_audit.py:63: ResourceWarning: unclosed <socket.socket fd=3, family=2, type=1, proto=0, laddr=('127.0.0.1', 39135)>
   code,body=self._get("/demo"); self.assertEqual(code,200)
 ResourceWarning: Enable tracemalloc to get the object allocation traceback
 ok
@@ -99,7 +99,7 @@ test_naira_and_slash_date (tests.test_textparse.TestTextParse.test_naira_and_sla
 test_sample_parses_and_checks_ok (tests.test_textparse.TestTextParse.test_sample_parses_and_checks_ok) ... ok
 
 ----------------------------------------------------------------------
-Ran 61 tests in 4.417s
+Ran 61 tests in 5.906s
 
 OK
 ```

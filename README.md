@@ -1,3 +1,5 @@
+<img src="assets/logo.svg" width="84" alt="Receipt Sprite logo">
+
 # Receipt Sprite — a receipt-checking agent with a memory
 
 A tiny persistent agent that checks receipts before you reimburse, refund,

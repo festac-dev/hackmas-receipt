@@ -57,12 +57,15 @@ Code link: https://github.com/festac-dev/hackmas-receipt
   verify_credential_offline.py, SCENARIOS.md, TEST-REPORT.md.)
 
 Demo link: https://hackmas-receipt-camz4.sprites.app/
-  (Public, verified unauthenticated 2026-12-28 ~01:50 UTC: /health
-  200 ok, /demo verdict ok, /connector-check status ok match
-  connected, POST /check clean recorded then repeat flagged
-  duplicate, arithmetic mismatch flagged, /credential verdict ok,
-  /verify-credential valid true, flipped verdict valid false.
-  Try-it paths: / (UI), /demo, /health, /connector-check)
+  (Public, re-verified unauthenticated 2026-12-28 ~01:58 UTC after
+  Ed25519 redeploy: /health 200, /demo ok, /connector-check status
+  ok match connected, /public-key 200 fingerprint
+  bb6eada24a0e21c49129403a840f5ad6110944f2267a6b4f640e212c77cb2465,
+  clean check ok then repeat flagged duplicate, tampered total
+  flagged, /credential v2 Ed25519, server verify valid true, flipped
+  verdict valid false, offline verify script VALID / tampered
+  INVALID, /history 401 public, oversized body 413, demo UI 200.
+  Try-it: / four numbered buttons, /health, /demo, /public-key), /demo, /health, /connector-check)
 
 Social post: https://x.com/i_am_festac/status/2137176423726977243
   (X post tagging @flydotio, verified live 2026-12-27.)
