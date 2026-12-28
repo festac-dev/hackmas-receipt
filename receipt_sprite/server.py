@@ -1,5 +1,16 @@
-"""Stdlib HTTP front door: GET /health, /demo; POST /check, /parse-text,
-/convert, /credential, /verify-credential (HMAC, see credential.py)."""
+"""Stdlib HTTP front door.
+
+GET  /  /health  /demo  /connector-check  /public-key
+     /.well-known/receipt-sprite-key.json
+POST /check  /parse-text  /convert  /credential  /verify-credential
+
+Credentials are Ed25519-signed (v2, offline-verifiable against
+/public-key); legacy HMAC v1 credentials still verify here.
+Abuse guards (public demo stays frictionless for judges): per-IP
+rate limits (writes 30/min, credential issuing 20/min, connector
+check 30/min), 64 KiB body cap, receipt item/text caps, /history
+requires the write token and is never public.
+"""
 from __future__ import annotations
 import hmac, json, os, subprocess, threading, time, urllib.request, urllib.error
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -7,14 +18,24 @@ from .agent import ReceiptSprite
 from .textparse import parse_receipt_text
 from .checker import check as _check
 from .fx import convert as fx_convert
-from .credential import issue_credential, verify_credential, CredentialError
+from .credential import (issue_credential, verify_credential,
+                         issue_credential_v2, verify_credential_v2,
+                         signing_public_key, public_key_fingerprint,
+                         CredentialError)
 
 sprite = ReceiptSprite(os.environ.get("LEDGER_PATH", "ledger.json"))
 _lock = threading.Lock()  # sprite.handle mutates ledger/history files
-_hits = {}  # ip -> [timestamps], simple in-memory rate limit
-def _rate_ok(ip, limit=120, window=60):
-    now = time.time(); hits = [x for x in _hits.get(ip, []) if now - x < window]
-    hits.append(now); _hits[ip] = hits
+_hits = {}  # (bucket, ip) -> [timestamps], in-memory rate limits
+MAX_BODY = 65_536          # 64 KiB: receipts are small; anything bigger is abuse
+MAX_ITEMS = 200
+MAX_TEXT = 20_000
+def _rate_ok(ip, limit=30, window=60, bucket="write"):
+    now = time.time()
+    key = (bucket, ip)
+    hits = [x for x in _hits.get(key, []) if now - x < window]
+    hits.append(now); _hits[key] = hits
+    if len(_hits) > 10_000:  # bound memory under address churn
+        _hits.clear(); _hits[key] = hits
     return len(hits) <= limit
 DEMO = {"merchant": "Corner Store", "date": "2026-12-20", "currency": "USD",
         "items": [{"name": "Coffee", "qty": 2, "price": "4.50"},
@@ -78,21 +99,72 @@ def connector_check():
 
 
 UI="""<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1">
-<title>Receipt Sprite demo</title><style>body{font-family:system-ui;background:#101418;color:#e8eef4;max-width:780px;margin:40px auto;padding:0 20px}
-.badge{border:1px solid #7fd4ff;color:#a8e2ff;border-radius:999px;padding:4px 12px;display:inline-block}
-textarea{width:100%;box-sizing:border-box;background:#18202a;color:#fff;border:1px solid #33506b;border-radius:12px;padding:12px}
-button{background:#7fd4ff;border:0;border-radius:999px;padding:12px 22px;font-weight:700;cursor:pointer}
-pre{white-space:pre-wrap;background:#18202a;padding:16px;border-radius:12px}</style>
-<h1>Receipt Sprite</h1><p><span class=badge>Receipt Sprite on Fly.io Sprites; text parser, no OCR</span></p>
-<p>Paste receipt text (from OCR, email, or typing). It parses, then checks the arithmetic.</p>
-<textarea id=t rows=9>Corner Store
+<title>Receipt Sprite — a receipt-checking agent with a memory</title>
+<style>
+:root{color-scheme:dark}*{box-sizing:border-box}
+body{font-family:system-ui,-apple-system,sans-serif;background:#0d1117;color:#e8eef4;max-width:820px;margin:0 auto;padding:36px 20px 60px;line-height:1.55}
+h1{font-size:2rem;margin:.2em 0}.sub{color:#9fb3c8;max-width:62ch}
+.badge{border:1px solid #2f81f7;color:#79c0ff;border-radius:999px;padding:3px 12px;display:inline-block;font-size:.85rem}
+.card{background:#161b22;border:1px solid #30363d;border-radius:16px;padding:20px;margin:18px 0}
+textarea{width:100%;background:#0d1117;color:#fff;border:1px solid #30363d;border-radius:12px;padding:12px;font:14px ui-monospace,monospace}
+button{background:#2f81f7;color:#fff;border:0;border-radius:999px;padding:11px 20px;font-weight:650;cursor:pointer;margin:4px 6px 4px 0}
+button.ghost{background:transparent;border:1px solid #30363d;color:#e8eef4}
+pre{white-space:pre-wrap;word-break:break-word;background:#0d1117;border:1px solid #30363d;padding:16px;border-radius:12px;font-size:13px;min-height:60px}
+.ok{color:#3fb950}.flagged{color:#d29922}.rejected{color:#f85149}
+ol{padding-left:1.3em}code{background:#161b22;padding:1px 6px;border-radius:6px}
+a{color:#79c0ff}.small{color:#9fb3c8;font-size:.9rem}
+</style>
+<span class=badge>Fly.io Sprite agent · Sprites connector · deterministic rules</span>
+<h1>Receipt Sprite</h1>
+<p class=sub>A receipt-checking agent that <b>remembers</b>. It lives in a persistent
+Sprite sandbox, so its ledger survives between calls with no database to provision.
+Same receipt twice? Flagged as a duplicate. Total bumped? Flagged, with the
+arithmetic spelled out. Verdicts can be Ed25519-signed and verified offline
+against the pinned <a href="/public-key">public key</a>.</p>
+<div class=card><h2>Try it in 30 seconds</h2>
+<ol><li><b>Check clean receipt</b> — verdict <span class=ok>ok</span>, and the Sprite remembers it.</li>
+<li><b>Check it again</b> — <span class=flagged>flagged: duplicate</span>. That memory is the product.</li>
+<li><b>Tampered total</b> — <span class=flagged>flagged: arithmetic mismatch</span>.</li>
+<li><b>Signed credential</b> — Ed25519 credential for the clean receipt; verify it offline, no server trust needed.</li></ol>
+<p><button id=clean>1 · Check clean receipt</button>
+<button id=again class=ghost>2 · Check it again</button>
+<button id=tamper class=ghost>3 · Tampered total</button>
+<button id=cred class=ghost>4 · Signed credential</button></p>
+<pre id=o>Pick a step. Each one is a real call to this Sprite.</pre></div>
+<div class=card><h2>Paste receipt text</h2>
+<p class=small>From OCR, email, or typing. It parses, then checks. (Text only — it does not read images.)</p>
+<textarea id=t rows=8>Corner Store
 2026-12-20
 2 x Coffee 9.00
 Bagel 3.25
 Tax 0.98
 Total $13.23
-Ref: DEMO-1</textarea><p><button id=b>Parse + check</button></p><pre id=o></pre>
-<script>b.onclick=async()=>{const r=await fetch('/parse-text',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({text:t.value})});o.textContent=JSON.stringify(await r.json(),null,2)};</script></html>"""
+Ref: DEMO-1</textarea>
+<p><button id=parse>Parse + check</button></p></div>
+<p class=small>Endpoints: <code>GET /health</code> · <code>GET /demo</code> ·
+<code>GET /connector-check</code> · <code>GET /public-key</code> ·
+<code>POST /check</code> · <code>POST /credential</code> ·
+<code>POST /verify-credential</code>. Demo writes are rate-limited
+(30/min per IP, 64 KiB cap); receipt history is never public.</p>
+<script>
+const receipt={merchant:"Corner Store",date:"2026-12-20",currency:"USD",
+items:[{name:"Coffee",qty:2,price:"4.50"},{name:"Bagel",qty:1,price:"3.25"}],
+tax:"0.98",total:"13.23",reference:"DEMO-"+Math.random().toString(36).slice(2,8)};
+const o=document.getElementById("o");
+async function post(path,body){o.textContent="Calling "+path+" …";
+ const r=await fetch(path,{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify(body)});
+ const j=await r.json();o.textContent=JSON.stringify(j,null,2);return j}
+clean.onclick=()=>post("/check",{receipt});
+again.onclick=()=>post("/check",{receipt});
+tamper.onclick=()=>post("/check",{receipt:{...receipt,total:"23.23",reference:receipt.reference+"-T"}});
+cred.onclick=async()=>{const j=await post("/credential",{receipt});
+ if(j.credential){const v=await fetch("/verify-credential",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({credential:j.credential,receipt})}).then(r=>r.json());
+ o.textContent+="
+
+verify-credential → "+JSON.stringify(v)+"
+(Or verify offline: pin /public-key, run verify_credential_offline.py from the repo.)"}};
+parse.onclick=()=>post("/parse-text",{text:document.getElementById("t").value});
+</script></html>"""
 
 class Handler(BaseHTTPRequestHandler):
     def _send(self, code, obj):
@@ -102,6 +174,8 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header("Content-Length", str(len(body)))
         self.send_header("X-Content-Type-Options", "nosniff")
         self.send_header("Cache-Control", "no-store")
+        self.send_header("Content-Security-Policy", "default-src 'none'")
+        self.send_header("Referrer-Policy", "no-referrer")
         self.end_headers(); self.wfile.write(body)
     def _token_ok(self):
         token = os.environ.get("SPRITE_TOKEN")
@@ -118,16 +192,27 @@ class Handler(BaseHTTPRequestHandler):
         elif self.path == "/health":
             self._send(200, {"ok": True, "remembered": len(sprite.seen)})
         elif self.path == "/connector-check":
-            if not _rate_ok(self.client_address[0], limit=30):
+            if not _rate_ok(self.client_address[0], limit=30, bucket="connector"):
                 return self._send(429, {"error": "rate limited"})
             if not self._token_ok():
                 return self._send(401, {"error": "token required"})
             self._send(200, connector_check())
         elif self.path == "/history":
-            if not self._token_ok():
+            # Summaries of other people's receipts: token-only, even in
+            # the open judging demo. No token configured = unavailable.
+            if not os.environ.get("SPRITE_TOKEN") or not self._token_ok():
                 return self._send(401, {"error": "token required"})
             self._send(200, {"history": sprite.history[-50:],
                              "note": "summaries only; full receipts are not stored"})
+        elif self.path in ("/public-key", "/.well-known/receipt-sprite-key.json"):
+            pub = signing_public_key()
+            if not pub:
+                return self._send(503, {"error": "signing key not configured"})
+            self._send(200, {"alg": "Ed25519", "public_key": pub,
+                             "fingerprint_sha256": public_key_fingerprint(pub),
+                             "kind": "receipt-sprite-credential", "v": 2,
+                             "note": "pin this key; credentials verify offline "
+                                     "with verify_credential_offline.py"})
         elif self.path == "/demo":
             # Non-mutating: a GET must not write the ledger/history.
             out = _check(DEMO); out["remembered"] = len(sprite.seen)
@@ -136,8 +221,10 @@ class Handler(BaseHTTPRequestHandler):
         else:
             self._send(404, {"error": "try /health, /demo, POST /check"})
     def do_POST(self):
-        if not _rate_ok(self.client_address[0]):
-            return self._send(429, {"error": "rate limited"})
+        limit = 20 if self.path == "/credential" else 30
+        if not _rate_ok(self.client_address[0], limit=limit):
+            return self._send(429, {"error": "rate limited; demo limit is "
+                                             "30 writes/min per IP"})
         if self.path not in ("/check","/parse-text","/convert","/credential","/verify-credential"):
             return self._send(404, {"error": "POST /check, /parse-text, /convert, /credential or /verify-credential"})
         token = os.environ.get("SPRITE_TOKEN")
@@ -147,7 +234,7 @@ class Handler(BaseHTTPRequestHandler):
             length = int(self.headers.get("Content-Length", 0))
         except ValueError:
             return self._send(400, {"error": "bad Content-Length"})
-        if length < 0 or length > 1_000_000:
+        if length < 0 or length > MAX_BODY:
             return self._send(413, {"error": "body too large"})
         try:
             msg = json.loads(self.rfile.read(length) or b"{}")
@@ -163,6 +250,8 @@ class Handler(BaseHTTPRequestHandler):
             except Exception as e:
                 return self._send(502, {"error": f"FX lookup failed: {type(e).__name__}"})
         if self.path == "/parse-text":
+            if not isinstance(msg.get("text", ""), str) or len(msg.get("text", "")) > MAX_TEXT:
+                return self._send(413, {"error": f"text capped at {MAX_TEXT} characters"})
             try:
                 parsed=parse_receipt_text(msg.get("text",""))
             except (ValueError, TypeError, AttributeError) as e:
@@ -175,22 +264,36 @@ class Handler(BaseHTTPRequestHandler):
             receipt = msg.get("receipt")
             if not isinstance(receipt, dict):
                 return self._send(400, {"error": "receipt object required"})
+            if isinstance(receipt.get("items"), list) and len(receipt["items"]) > MAX_ITEMS:
+                return self._send(413, {"error": f"items capped at {MAX_ITEMS}"})
             result = _check(receipt)
             try:
-                cred = issue_credential(receipt, result)
+                cred = issue_credential_v2(receipt, result)
             except CredentialError as e:
                 return self._send(503, {"error": str(e)})
             return self._send(200, {"credential": cred, "check": result,
-                "note": "HMAC-signed; verification needs the shared secret "
-                        "or POST /verify-credential here. Not public-key."})
+                "note": "Ed25519-signed. Verify offline against the pinned "
+                        "key at /public-key, or POST /verify-credential."})
         if self.path == "/verify-credential":
-            if not os.environ.get("RECEIPT_SIGNING_SECRET"):
-                return self._send(503, {"error": "signing secret not configured; cannot verify"})
             receipt = msg.get("receipt")
             if "receipt" in msg and not isinstance(receipt, dict):
                 return self._send(400, {"error": "receipt must be an object when given"})
-            valid = verify_credential(msg.get("credential"), receipt=receipt)
-            return self._send(200, {"valid": valid})
+            cred = msg.get("credential")
+            if isinstance(cred, dict) and cred.get("v") == 2:
+                # Pin to this issuer's key: an embedded key alone would
+                # let anyone self-sign a "valid" credential.
+                valid = verify_credential_v2(
+                    cred, receipt=receipt,
+                    pinned_public_key=signing_public_key())
+                return self._send(200, {"valid": valid, "alg": "Ed25519"})
+            if not os.environ.get("RECEIPT_SIGNING_SECRET"):
+                return self._send(503, {"error": "signing secret not configured; cannot verify"})
+            valid = verify_credential(cred, receipt=receipt)
+            return self._send(200, {"valid": valid, "alg": "HMAC-SHA256 (legacy v1)"})
+        receipt = msg.get("receipt")
+        if isinstance(receipt, dict) and isinstance(receipt.get("items"), list) \
+                and len(receipt["items"]) > MAX_ITEMS:
+            return self._send(413, {"error": f"items capped at {MAX_ITEMS}"})
         with _lock:
             self._send(200, sprite.handle(msg))
     def log_message(self, *a):

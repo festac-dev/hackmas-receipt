@@ -1,16 +1,23 @@
-# Demo script (2-3 min)
+# Demo script (60-90 seconds, dynamic — real calls, no slides)
 
-Setup (no installs beyond the runtime; stdlib/zero-dep core):
+Live demo: https://hackmas-receipt-camz4.sprites.app/
+
+1. **Check clean receipt** → `ok`. The Sprite records its fingerprint.
+2. **Check it again** → `flagged: duplicate`. That memory, living in
+   the Sprite sandbox with no database, is the product.
+3. **Tampered total** (+$10) → `flagged: arithmetic mismatch`, with
+   the sums spelled out.
+4. **Signed credential** → Ed25519 credential for the clean receipt,
+   then verification. Say the strong part plainly: anyone can verify
+   this offline against the pinned `/public-key` — no server trust,
+   no shared secret. Flip the verdict and it fails.
+5. Paste receipt text → parse + check. Say the limit out loud:
+   text only, no image OCR.
+
+Local equivalent:
 
 ```bash
-python3 -m unittest discover -s tests -t .          # tests first, on camera
-python3 -m receipt_sprite.server           # then open http://127.0.0.1:8080
+python3 -m unittest discover -s tests -t .   # 61 tests
+python3 scenarios.py                          # 12 scenarios, observed
+python3 -m receipt_sprite.server              # http://127.0.0.1:8080
 ```
-
-Docker alternative: `docker build -t demo . && docker run -p 8080:8080 demo`.
-
-Script: Paste receipt text, parse+check; resubmit to show duplicate flag; convert total via live ECB rate.
-
-Say the limit out loud: no image OCR; HMAC credential is not public-key.
-
-Also worth showing: exact integer split-bill, per-currency history summary, and near-duplicate detection (`receipt_sprite/split.py`).

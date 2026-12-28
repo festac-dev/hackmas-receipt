@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="360" viewBox="0 0 1200 360" role="img" aria-label="Receipt Sprite demo flow">
+<rect width="1200" height="360" rx="24" fill="#0d1117"/>
+<text x="48" y="64" font-family="system-ui,sans-serif" font-size="34" font-weight="700" fill="#e8eef4">Receipt Sprite — judge path, 30 seconds</text>
+<g font-family="system-ui,sans-serif" font-size="21">
+<rect x="48" y="110" width="252" height="170" rx="16" fill="#161b22" stroke="#30363d"/>
+<text x="72" y="152" fill="#79c0ff" font-weight="700">1 · Clean receipt</text>
+<text x="72" y="196" fill="#3fb950" font-size="30" font-weight="700">ok</text>
+<text x="72" y="236" fill="#9fb3c8">remembered in ledger</text>
+<rect x="324" y="110" width="252" height="170" rx="16" fill="#161b22" stroke="#30363d"/>
+<text x="348" y="152" fill="#79c0ff" font-weight="700">2 · Same again</text>
+<text x="348" y="196" fill="#d29922" font-size="30" font-weight="700">flagged</text>
+<text x="348" y="236" fill="#9fb3c8">duplicate fingerprint</text>
+<rect x="600" y="110" width="252" height="170" rx="16" fill="#161b22" stroke="#30363d"/>
+<text x="624" y="152" fill="#79c0ff" font-weight="700">3 · Total +$10</text>
+<text x="624" y="196" fill="#d29922" font-size="30" font-weight="700">flagged</text>
+<text x="624" y="236" fill="#9fb3c8">arithmetic mismatch</text>
+<rect x="876" y="110" width="276" height="170" rx="16" fill="#161b22" stroke="#30363d"/>
+<text x="900" y="152" fill="#79c0ff" font-weight="700">4 · Ed25519 credential</text>
+<text x="900" y="196" fill="#3fb950" font-size="30" font-weight="700">verify offline</text>
+<text x="900" y="236" fill="#9fb3c8">pin /public-key, no trust</text>
+</g>
+<text x="48" y="326" font-family="ui-monospace,monospace" font-size="19" fill="#9fb3c8">hackmas-receipt-camz4.sprites.app · GET /health /demo /connector-check /public-key</text>
+</svg>

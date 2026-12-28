@@ -5,9 +5,11 @@ Rules (fly.io/hackmas): agent on a Sprite + at least one Sprites
 connector; share post on X/Bluesky/LinkedIn/Reddit tagging @flydotio;
 submit code link + demo link + short description. One entry.
 DO NOT SUBMIT until the demo URL answers unauthenticated (runbook §6).
-Updated 2026-12-28: code link synced to the 49-test build and the
-exact X post URL recorded below. Demo public access is the one
-remaining [MISSING] item.
+Updated 2026-12-28 (9.8 push): Ed25519 offline-verifiable
+credentials, abuse guards, 61 tests, scenarios + test evidence in
+repo, demo redeployed and re-verified unauthenticated (see Demo
+link). No [MISSING] items remain; Festus reviews and clicks submit
+himself. Nothing submitted yet.
 
 ## Fields
 
@@ -29,43 +31,50 @@ agent in its sandbox, no database to provision. It uses a read-only
 Fly.io Machines Sprites connector through the connector gateway
 (credential held by the Fly org, never on the Sprite) to verify its
 own deployment via /connector-check. Deterministic rules only — no
-model guessing at arithmetic. It can also issue an HMAC-SHA256 signed
-credential attesting a receipt's hash and server-computed verdict
-(fail-closed without a signing secret); honestly, HMAC verification
-needs the shared secret or the server's verify endpoint — it is not
-public-key, so the public cannot verify offline. Python standard
-library only, 49 tests.
+model guessing at arithmetic. Verdicts are issued as Ed25519-signed
+credentials anyone can verify offline against the pinned public key
+at /public-key (pure-Python RFC 8032 implementation, zero
+dependencies, RFC test vectors in the test suite); flip a field and
+verification fails. The public demo is abuse-guarded (rate limits,
+payload caps, history never public) while staying token-free for
+judges. Python standard library only, 61 tests, 12 documented
+realistic scenarios in SCENARIOS.md. Honest limits: no real users
+yet, text/JSON receipts only (no OCR), pure-Python signing is not
+constant-time.
 
 Description (short, 1–2 sentences, if the form asks for that):
 Receipt Sprite lives on a Fly.io Sprite and checks receipts before
 reimbursement: arithmetic, dates, approved-amount matching, and —
 because it remembers every receipt in its sandbox ledger — duplicate
-claims. It verifies its own deployment through a read-only Fly
-Machines Sprites connector, with the credential held off the Sprite.
+claims. Verdicts are Ed25519-signed and verifiable offline against
+its pinned public key, and it verifies its own deployment through a
+read-only Fly Machines Sprites connector, credential held off-Sprite.
 
 Connector used: Fly.io Machines (read-only, via Sprites connector gateway)
 
 Code link: https://github.com/festac-dev/hackmas-receipt
-  (49-test signed-credential build, including
-  receipt_sprite/credential.py; synced 2026-12-28.)
+  (61-test Ed25519 build: receipt_sprite/ed25519.py + credential.py,
+  verify_credential_offline.py, SCENARIOS.md, TEST-REPORT.md.)
 
 Demo link: https://hackmas-receipt-camz4.sprites.app/
-  [MISSING until public: currently 302 to Fly auth. Paste only after
-  runbook §6 unauthenticated checks pass. Try-it paths: / (UI),
-  /demo, /health, /connector-check]
+  (Public, verified unauthenticated 2026-12-28 ~01:50 UTC: /health
+  200 ok, /demo verdict ok, /connector-check status ok match
+  connected, POST /check clean recorded then repeat flagged
+  duplicate, arithmetic mismatch flagged, /credential verdict ok,
+  /verify-credential valid true, flipped verdict valid false.
+  Try-it paths: / (UI), /demo, /health, /connector-check)
 
 Social post: https://x.com/i_am_festac/status/2137176423726977243
   (X post tagging @flydotio, verified live 2026-12-27.)
 
 ## Final check against the rules
 
-- Code link: present, synced to the 49-test build (above).
-- Demo link: present, public-access pending (above).
+- Code link: present, synced to the 61-test Ed25519 build (above).
+- Demo link: present, public and verified unauthenticated (above).
 - Short description: ready (both lengths).
-- Sprite + connector: Sprite exists; connector must show
-  `"status": "ok"` on the public /connector-check before claiming it.
-  If it shows not-configured/restricted at submit time, fix the
-  connector grant or do not submit — the connector is mandatory.
+- Sprite + connector: Sprite public; public /connector-check showed
+  `"status": "ok"`, `"match": "connected"` on 2026-12-28. Re-check
+  it still shows ok immediately before submitting.
 - Share post: live; exact URL recorded (above).
 - Nothing else mandatory is known; if the live form shows extra
   required fields (e.g. connector name, team size, country), fill
