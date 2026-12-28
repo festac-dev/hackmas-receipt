@@ -1,8 +1,7 @@
-# Receipt Sprite — Fly.io Hack-mas concept
+# Receipt Sprite — a receipt-checking agent with a memory
 
 A tiny persistent agent that checks receipts before you reimburse, refund,
-or record them. Built locally for Fly.io Hack-mas (submit by Jan 1,
-midnight PST, per the event listing at https://fly.io/hackmas/).
+or record them. Built for Fly.io Hack-mas (https://fly.io/hackmas/).
 
 ## The idea
 
@@ -30,7 +29,7 @@ Verdicts: `ok`, `flagged` (with plain-English reasons), `rejected`.
 
 ```bash
 python3 demo.py                          # clean / tampered / duplicate / mismatch
-python3 -m unittest discover -s tests    # 12 tests
+python3 -m unittest discover -s tests    # 49 tests
 python3 -m receipt_sprite.server         # HTTP on :8080
 curl localhost:8080/health
 curl -X POST localhost:8080/check -H 'Content-Type: application/json' \
@@ -45,26 +44,28 @@ Stdlib only, Python 3.12. No dependencies to install.
 
 - `receipt_sprite/checker.py` — the rules engine
 - `receipt_sprite/agent.py` — the agent: memory ledger + replies
-- `receipt_sprite/server.py` — HTTP front door (`/health`, `/demo`, `/check`)
+- `receipt_sprite/server.py` — HTTP front door (`/health`, `/demo`, `/check`,
+  `/parse-text`, `/convert`, `/credential`, `/verify-credential`)
+- `receipt_sprite/credential.py` — HMAC-SHA256 signed receipt credentials
 - `demo.py`, `examples/` — runnable demo and sample payloads
-- `tests/` — 12 unit tests, all passing
-- `Dockerfile`, `fly.toml.example` — deploy shape, not yet deployed
+- `tests/` — 49 unit tests, all passing
+- `receipt_sprite/textparse.py` / `fx.py` / `split.py` — text parser, FX, split-bill
+- `Dockerfile`, `fly.toml` — deploy shape
 
-## Connector needed (blocker before submission)
+## How it runs on a Sprite
 
-This is local-only so far. To enter Hack-mas it still needs:
+The agent runs inside a Fly.io Sprite, a persistent sandbox, so its
+receipt ledger survives between calls with no database to provision.
+`GET /connector-check` discovers the read-only Fly Machines connector
+through the Sprites connector gateway
+(`sprite-env connectors find api.machines.dev`) and calls the gateway
+with no Authorization header — the credential stays with the Fly org,
+never on the Sprite. Outside a Sprite it honestly reports
+`not-configured`.
 
-1. **A Fly.io account / Sprite** to run the agent on, plus whatever
-   connector the event requires to wire the Sprite into the submission.
-   No Fly account has been created and nothing is deployed.
-2. Confirm whether Fly usage beyond the event credit needs a card on
-   file. Do not add a card without Festus approving it.
-3. The event asks for a public demo post (X/LinkedIn/Reddit, tagging
-   @flydotio). That post must come from Festus's own account.
-
-Once the Sprite exists: copy `fly.toml.example` to `fly.toml`, set the
-real app name, deploy, point `LEDGER_PATH` at the persistent volume,
-then record the demo against the live URL.
+Demo: https://hackmas-receipt-camz4.sprites.app/ (paths `/`, `/demo`,
+`/health`, `/connector-check`). Social post:
+https://x.com/i_am_festac/status/2137176423726977243
 
 ## Demo script (60 seconds, text-only friendly)
 
@@ -82,3 +83,29 @@ then record the demo against the live URL.
 - Duplicate detection is exact-fingerprint; a re-typed receipt with a
   different reference would not match.
 - Single-file ledger; fine for a hackathon, not for concurrent writers.
+
+## More endpoints
+
+- `POST /parse-text` — OCR-free receipt text parser plus demo UI at `/`. Paste OCR/email/manual text; it does not read images.
+- Receipt history persistence (summaries only), live ECB FX conversion via Frankfurter (NGN honestly unavailable), optional `SPRITE_TOKEN` write auth.
+- `receipt_sprite/split.py` — exact integer split-bill (largest-remainder), per-currency history summary, near-duplicate detection.
+
+## Signed credentials
+
+`POST /credential {receipt}` checks the receipt server-side (the
+client cannot dictate the verdict) and returns a signed credential:
+`{kind, v, receipt_hash, verdict, issued_at, signature}`.
+`POST /verify-credential {credential, receipt?}` returns `{valid}`.
+Both sit behind the same `SPRITE_TOKEN` guard as the other POSTs.
+
+Signing is HMAC-SHA256 over canonical JSON with the secret in
+`RECEIPT_SIGNING_SECRET` (minimum 16 characters). No secret means no
+credential: issuing and verifying fail closed with HTTP 503. There is
+no default secret.
+
+Honest limit: HMAC is not a public-key signature. Whoever can verify
+holds the shared secret and could also forge, so verification is for
+trusted parties or via this server's `/verify-credential` — the
+general public cannot verify offline. Ed25519 would fix that, but it
+is not in the Python standard library and this project is stdlib-only,
+so that upgrade is future work, not a claim made here.

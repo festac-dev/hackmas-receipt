@@ -12,8 +12,11 @@ from decimal import Decimal, InvalidOperation
 
 def minor(value) -> int:
     """Convert a money value (str/float/int) to integer minor units."""
+    if isinstance(value,bool) or value is None: raise ValueError(f"not a money value: {value!r}")
     try:
-        return int((Decimal(str(value)) * 100).to_integral_value())
+        d=Decimal(str(value))
+        if not d.is_finite(): raise ValueError(f"not a money value: {value!r}")
+        return int((d * 100).to_integral_value())
     except (InvalidOperation, ValueError):
         raise ValueError(f"not a money value: {value!r}")
 
@@ -47,6 +50,11 @@ def check(receipt: dict, *, expected_total=None, expected_currency=None,
     try:
         total = minor(receipt["total"])
         tax = minor(receipt.get("tax", 0))
+        if not isinstance(receipt["items"],list) or not all(isinstance(i,dict) for i in receipt["items"]):
+            raise ValueError("items must be a list of objects")
+        for i in receipt["items"]:
+            q=i.get("qty",1)
+            if not isinstance(q,int) or isinstance(q,bool) or q<=0: raise ValueError("item qty must be a positive integer")
         subtotal = sum(minor(i["price"]) * int(i.get("qty", 1)) for i in receipt["items"])
     except (ValueError, KeyError, TypeError) as e:
         return {"verdict": "rejected", "reasons": [f"unreadable amounts: {e}"], "computed": {}}
@@ -72,8 +80,12 @@ def check(receipt: dict, *, expected_total=None, expected_currency=None,
         reasons.append(f"currency {cur!r} is not a 3-letter code")
     if expected_currency and cur != expected_currency.upper():
         reasons.append(f"currency {cur}, expected {expected_currency.upper()}")
-    if expected_total is not None and minor(expected_total) != total:
-        reasons.append(f"total {total/100:.2f}, expected {minor(expected_total)/100:.2f}")
+    if expected_total is not None:
+        try:
+            if minor(expected_total) != total:
+                reasons.append(f"total {total/100:.2f}, expected {minor(expected_total)/100:.2f}")
+        except ValueError:
+            reasons.append("expected total is not a readable amount")
 
     fp = fingerprint(receipt)
     if seen is not None and fp in seen:

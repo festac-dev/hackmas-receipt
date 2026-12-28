@@ -38,3 +38,13 @@ class TestChecker(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+class TestHardening(unittest.TestCase):
+    def test_bool_money_rejected(self):
+        r=dict(GOOD); r["total"]=True
+        self.assertEqual(check(r)["verdict"],"rejected")
+    def test_bad_qty_rejected(self):
+        r=dict(GOOD); r["items"]=[{"name":"x","qty":0,"price":"1.00"}]
+        self.assertEqual(check(r)["verdict"],"rejected")
+    def test_bad_expected_total_flagged_not_crash(self):
+        self.assertEqual(check(GOOD,expected_total="abc")["verdict"],"flagged")
