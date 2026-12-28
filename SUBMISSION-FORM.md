@@ -8,8 +8,12 @@ DO NOT SUBMIT until the demo URL answers unauthenticated (runbook §6).
 Updated 2026-12-28 (9.8 push): Ed25519 offline-verifiable
 credentials, abuse guards, 61 tests, scenarios + test evidence in
 repo, demo redeployed and re-verified unauthenticated (see Demo
-link). No [MISSING] items remain; Festus reviews and clicks submit
-himself. Nothing submitted yet.
+link). No [MISSING] items remain. SUBMITTED by Festus himself
+2026-12-28 ~03:05 WAT via the Google Form (draft filled by Muse,
+updated to Ed25519/61-test text before submit). No email confirmation
+found in Gmail at check; /connector-check re-verified ok/connected
+immediately after. Audit 9.7/10, cap zero real users. After judging:
+re-private/delete Sprite, never add a card.
 
 ## Fields
 

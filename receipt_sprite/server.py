@@ -102,18 +102,27 @@ UI="""<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport conte
 <title>Receipt Sprite — a receipt-checking agent with a memory</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 240 240'%3E%3Crect width='240' height='240' rx='48' fill='%230d1117'/%3E%3Cpath d='M70 36h100v168l-12-10-13 10-13-10-12 10-13-10-12 10-13-10-12 10z' fill='%23161b22' stroke='%232f81f7' stroke-width='6'/%3E%3Ccircle cx='158' cy='158' r='34' fill='%230d1117' stroke='%233fb950' stroke-width='7'/%3E%3Cpath d='M142 158l11 11 22-24' fill='none' stroke='%233fb950' stroke-width='9' stroke-linecap='round'/%3E%3C/svg%3E">
 <style>
-:root{color-scheme:dark}*{box-sizing:border-box}
-body{font-family:system-ui,-apple-system,sans-serif;background:#0d1117;color:#e8eef4;max-width:820px;margin:0 auto;padding:36px 20px 60px;line-height:1.55}
-h1{font-size:2rem;margin:.2em 0}.sub{color:#9fb3c8;max-width:62ch}
-.badge{border:1px solid #2f81f7;color:#79c0ff;border-radius:999px;padding:3px 12px;display:inline-block;font-size:.85rem}
-.card{background:#161b22;border:1px solid #30363d;border-radius:16px;padding:20px;margin:18px 0}
-textarea{width:100%;background:#0d1117;color:#fff;border:1px solid #30363d;border-radius:12px;padding:12px;font:14px ui-monospace,monospace}
-button{background:#2f81f7;color:#fff;border:0;border-radius:999px;padding:11px 20px;font-weight:650;cursor:pointer;margin:4px 6px 4px 0}
-button.ghost{background:transparent;border:1px solid #30363d;color:#e8eef4}
-pre{white-space:pre-wrap;word-break:break-word;background:#0d1117;border:1px solid #30363d;padding:16px;border-radius:12px;font-size:13px;min-height:60px}
+/* Tokens (scope+when): --fs-display h1 only; --fs-title card titles;
+   --fs-body default; --fs-ui buttons/badge; --fs-small meta/code only.
+   --action blue = step-1 main action ONLY; status colours always pair
+   with words (ok/flagged). Motion: none by design (low-RAM, judge demo);
+   layout rule: one column, summary card then paste card, actions low. */
+:root{color-scheme:dark;--fs-display:2.25rem;--fs-title:1.5rem;--fs-body:1rem;--fs-ui:.94rem;--fs-small:.84rem;--action:#2f81f7;--ink:#e8eef4;--dim:#9fb3c8;--line:#30363d;--panel:#161b22;--ground:#0d1117}
+*{box-sizing:border-box}
+body{font-family:system-ui,-apple-system,sans-serif;background:var(--ground);color:var(--ink);max-width:820px;margin:0 auto;padding:32px 20px 60px;line-height:1.55;font-size:var(--fs-body)}
+h1{font-size:var(--fs-display);margin:.2em 0;line-height:1.12}h2{font-size:var(--fs-title);margin:.2em 0 .5em}.sub{color:var(--dim);max-width:62ch}
+.badge{border:1px solid var(--line);color:var(--dim);border-radius:999px;padding:6px 12px;display:inline-block;font-size:var(--fs-ui)}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:20px;margin:18px 0}
+textarea{width:100%;background:var(--ground);color:#fff;border:1px solid var(--line);border-radius:12px;padding:12px;font:var(--fs-ui) ui-monospace,monospace}
+button{background:var(--action);color:#fff;border:0;border-radius:999px;padding:14px 22px;min-height:48px;font-size:var(--fs-ui);font-weight:650;cursor:pointer;margin:0 8px 8px 0}
+button:active{transform:scale(.98)}
+button.ghost{background:transparent;border:1px solid var(--line);color:var(--ink)}
+button:focus-visible,a:focus-visible,textarea:focus-visible{outline:2px solid var(--action);outline-offset:3px}
+pre{white-space:pre-wrap;word-break:break-word;background:var(--ground);border:1px solid var(--line);padding:16px;border-radius:12px;font-size:var(--fs-small);min-height:60px}
 .ok{color:#3fb950}.flagged{color:#d29922}.rejected{color:#f85149}
-ol{padding-left:1.3em}code{background:#161b22;padding:1px 6px;border-radius:6px}
-a{color:#79c0ff}.small{color:#9fb3c8;font-size:.9rem}
+ol{padding-left:1.3em}code{background:var(--panel);padding:1px 6px;border-radius:6px;font-size:var(--fs-small)}
+a{color:#79c0ff}.small{color:var(--dim);font-size:var(--fs-small)}
+@media(max-width:680px){body{padding:24px 16px 48px}button{width:100%;margin:0 0 8px}}
 </style>
 <span class=badge>Fly.io Sprite agent · Sprites connector · deterministic rules</span>
 <h1>Receipt Sprite</h1>
@@ -131,9 +140,9 @@ against the pinned <a href="/public-key">public key</a>.</p>
 <button id=again class=ghost>2 · Check it again</button>
 <button id=tamper class=ghost>3 · Tampered total</button>
 <button id=cred class=ghost>4 · Signed credential</button></p>
-<pre id=o>Pick a step. Each one is a real call to this Sprite.</pre></div>
+<pre id=o>Nothing checked yet. Tap step 1 — one tap, verdict in seconds, and the Sprite remembers it for step 2. Each step is a real call to this Sprite.</pre></div>
 <div class=card><h2>Paste receipt text</h2>
-<p class=small>From OCR, email, or typing. It parses, then checks. (Text only — it does not read images.)</p>
+<p class=small>Sample receipt below — invented, labelled, edit or replace it with your own. From OCR, email, or typing. It parses, then checks. (Text only — it does not read images.)</p>
 <textarea id=t rows=8>Corner Store
 2026-12-20
 2 x Coffee 9.00
